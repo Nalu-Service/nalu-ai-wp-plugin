@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat widget
 Requires at least: 6.3
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,9 @@ Yes. The page only contains a static script; the widget token is fetched from th
 `/wp-json/nalu-ai/v1/widget-config` endpoint.
 
 == Changelog ==
+
+= 2.2.1 =
+* Fixed the settings page showing without its design after an update on hosts whose CDN keeps serving the old stylesheet.
 
 = 2.2.0 =
 * Nalu AI is now Noevora, with the Noevora logo. Settings and existing shortcodes keep working.

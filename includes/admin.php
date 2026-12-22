@@ -198,20 +198,17 @@ add_action('admin_enqueue_scripts', function ($hook_suffix) {
         return;
     }
 
-    wp_enqueue_style(
-        'nalu-ai-admin',
-        plugins_url('assets/css/nalu-ai-admin.css', NALU_AI_FILE),
-        array(),
-        NALU_AI_VERSION
-    );
+    // Printed into the page rather than linked: some hosts' CDNs ignore the ?ver= query and keep
+    // serving the previous version's files after an update, which leaves the new page unstyled.
+    $assets = dirname(NALU_AI_FILE) . '/assets';
 
-    wp_enqueue_script(
-        'nalu-ai-admin',
-        plugins_url('assets/js/nalu-ai-admin.js', NALU_AI_FILE),
-        array(),
-        NALU_AI_VERSION,
-        true
-    );
+    wp_register_style('nalu-ai-admin', false, array(), NALU_AI_VERSION);
+    wp_enqueue_style('nalu-ai-admin');
+    wp_add_inline_style('nalu-ai-admin', (string) file_get_contents($assets . '/css/nalu-ai-admin.css'));
+
+    wp_register_script('nalu-ai-admin', false, array(), NALU_AI_VERSION, true);
+    wp_enqueue_script('nalu-ai-admin');
+    wp_add_inline_script('nalu-ai-admin', (string) file_get_contents($assets . '/js/nalu-ai-admin.js'));
 });
 
 function nalu_ai_render_settings_page() {
