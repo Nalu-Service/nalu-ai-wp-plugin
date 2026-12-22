@@ -82,6 +82,54 @@ function nalu_ai_parse_release($body) {
     return null;
 }
 
+/**
+ * Asks GitHub for the latest release now instead of waiting for the cached check, and has
+ * WordPress refresh its own update list so the new version can be installed right away.
+ *
+ * @return array{ok: bool, message: string, link?: array{url: string, label: string}}
+ */
+function nalu_ai_check_for_updates() {
+    delete_site_transient(NALU_AI_RELEASE_TRANSIENT);
+    wp_clean_plugins_cache(true);
+    wp_update_plugins();
+
+    $plugin_file = plugin_basename(NALU_AI_FILE);
+    $updates = get_site_transient('update_plugins');
+
+    if (isset($updates->response[$plugin_file])) {
+        return array(
+            'ok' => true,
+            /* translators: 1: available version, 2: installed version */
+            'message' => sprintf(__('Version %1$s is available. You have %2$s.', 'nalu-ai'), $updates->response[$plugin_file]->new_version, NALU_AI_VERSION),
+            'link' => array(
+                'url' => add_query_arg(array(
+                    'action' => 'upgrade-plugin',
+                    'plugin' => rawurlencode($plugin_file),
+                    '_wpnonce' => wp_create_nonce('upgrade-plugin_' . $plugin_file),
+                ), self_admin_url('update.php')),
+                'label' => __('Update now', 'nalu-ai'),
+            ),
+        );
+    }
+
+    $release = nalu_ai_get_latest_release();
+
+    // No release means GitHub could not be reached. A newer release that WordPress did not list
+    // means its own update check failed. Neither may be reported as "up to date".
+    if ($release === null || version_compare($release['version'], NALU_AI_VERSION, '>')) {
+        return array(
+            'ok' => false,
+            'message' => __('Could not check for updates. Try again in a few minutes.', 'nalu-ai'),
+        );
+    }
+
+    return array(
+        'ok' => true,
+        /* translators: %s: installed version */
+        'message' => sprintf(__('You have the latest version (%s).', 'nalu-ai'), NALU_AI_VERSION),
+    );
+}
+
 function nalu_ai_plugin_slug() {
     return dirname(plugin_basename(NALU_AI_FILE));
 }

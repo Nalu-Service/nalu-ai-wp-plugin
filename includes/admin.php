@@ -1,6 +1,7 @@
 <?php
 /**
- * Settings screen (Settings > Nalu AI) and the "Test connection" action.
+ * Settings screen (Settings > Nalu AI) and its "Test connection" and "Check for updates"
+ * actions (AJAX, with a form-post fallback when JavaScript is off).
  */
 
 defined('ABSPATH') || exit;
@@ -269,20 +270,25 @@ function nalu_ai_render_settings_page() {
     }
 
     $site_origin = nalu_ai_get_site_origin();
-    $test_result = get_transient(nalu_ai_test_result_key());
+    $result = get_transient(nalu_ai_action_result_key());
 
-    if ($test_result !== false) {
-        delete_transient(nalu_ai_test_result_key());
+    if ($result !== false) {
+        delete_transient(nalu_ai_action_result_key());
     }
     ?>
     <div class="wrap">
         <h1><?php esc_html_e('Nalu AI Settings', 'nalu-ai'); ?></h1>
 
-        <?php if (is_array($test_result)) : ?>
-            <div class="notice notice-<?php echo $test_result['ok'] ? 'success' : 'error'; ?> is-dismissible">
-                <p><?php echo esc_html($test_result['message']); ?></p>
-                <?php if (!empty($test_result['details'])) : ?>
-                    <p><code><?php echo nl2br(esc_html($test_result['details'])); ?></code></p>
+        <?php if (is_array($result)) : ?>
+            <div class="notice notice-<?php echo $result['ok'] ? 'success' : 'error'; ?> is-dismissible">
+                <p>
+                    <?php echo esc_html($result['message']); ?>
+                    <?php if (!empty($result['link'])) : ?>
+                        <a href="<?php echo esc_url($result['link']['url']); ?>"><?php echo esc_html($result['link']['label']); ?></a>
+                    <?php endif; ?>
+                </p>
+                <?php if (!empty($result['details'])) : ?>
+                    <p><code><?php echo nl2br(esc_html($result['details'])); ?></code></p>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
@@ -304,92 +310,145 @@ function nalu_ai_render_settings_page() {
         <hr />
         <h2><?php esc_html_e('Test connection', 'nalu-ai'); ?></h2>
         <p><?php esc_html_e('Requests a widget token from Nalu with the saved settings. Save any changes first.', 'nalu-ai'); ?></p>
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <input type="hidden" name="action" value="nalu_ai_test_connection" />
-            <?php wp_nonce_field('nalu_ai_test_connection'); ?>
-            <?php submit_button(__('Test connection', 'nalu-ai'), 'secondary', 'submit', false); ?>
-        </form>
+        <?php nalu_ai_render_action_form('nalu_ai_test_connection', __('Test connection', 'nalu-ai'), __('The test could not run. Reload the page and try again.', 'nalu-ai')); ?>
+
+        <?php if (current_user_can('update_plugins')) : ?>
+            <hr />
+            <h2><?php esc_html_e('Updates', 'nalu-ai'); ?></h2>
+            <p>
+                <?php
+                /* translators: %s: installed version */
+                echo esc_html(sprintf(__('Installed version: %s', 'nalu-ai'), NALU_AI_VERSION));
+                ?>
+            </p>
+            <?php nalu_ai_render_action_form('nalu_ai_check_updates', __('Check for updates', 'nalu-ai'), __('The check could not run. Reload the page and try again.', 'nalu-ai')); ?>
+        <?php endif; ?>
     </div>
     <?php
 }
 
-function nalu_ai_test_result_key() {
-    return 'nalu_ai_test_result_' . get_current_user_id();
+/** A button that runs one of the actions registered with nalu_ai_register_action(). */
+function nalu_ai_render_action_form($action, $label, $error_message) {
+    ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
+        data-nalu-ai-action
+        data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
+        data-error-message="<?php echo esc_attr($error_message); ?>">
+        <input type="hidden" name="action" value="<?php echo esc_attr($action); ?>" />
+        <?php wp_nonce_field($action); ?>
+        <?php submit_button($label, 'secondary', $action . '_submit', false); ?>
+        <span class="spinner nalu-ai-action-spinner"></span>
+        <div data-nalu-ai-action-result aria-live="polite"></div>
+    </form>
+    <?php
 }
 
-add_action('admin_post_nalu_ai_test_connection', function () {
-    if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You are not allowed to do this.', 'nalu-ai'), 403);
-    }
+function nalu_ai_action_result_key() {
+    return 'nalu_ai_action_result_' . get_current_user_id();
+}
 
-    check_admin_referer('nalu_ai_test_connection');
+/**
+ * Registers a settings page action. The page script runs it in place through admin-ajax.php;
+ * without JavaScript the form posts to admin-post.php and the result shows as a notice after
+ * the redirect.
+ *
+ * $run returns array('ok' => bool, 'message' => string, plus optional 'details' => string and
+ * 'link' => array('url' => string, 'label' => string)).
+ */
+function nalu_ai_register_action($action, $capability, $run) {
+    add_action('wp_ajax_' . $action, function () use ($action, $capability, $run) {
+        if (!current_user_can($capability)) {
+            wp_send_json(array('ok' => false, 'message' => __('You are not allowed to do this.', 'nalu-ai')), 403);
+        }
 
+        check_ajax_referer($action);
+
+        wp_send_json(call_user_func($run));
+    });
+
+    add_action('admin_post_' . $action, function () use ($action, $capability, $run) {
+        if (!current_user_can($capability)) {
+            wp_die(esc_html__('You are not allowed to do this.', 'nalu-ai'), 403);
+        }
+
+        check_admin_referer($action);
+
+        set_transient(nalu_ai_action_result_key(), call_user_func($run), MINUTE_IN_SECONDS);
+        wp_safe_redirect(nalu_ai_settings_page_url());
+        exit;
+    });
+}
+
+nalu_ai_register_action('nalu_ai_test_connection', 'manage_options', 'nalu_ai_run_connection_test');
+nalu_ai_register_action('nalu_ai_check_updates', 'update_plugins', 'nalu_ai_check_for_updates');
+
+/**
+ * Requests a widget token for the main agent and each agent under More agents, with the saved
+ * settings. Returns array('ok' => bool, 'message' => string, 'details' => string optional).
+ */
+function nalu_ai_run_connection_test() {
     $settings = nalu_ai_get_settings();
 
     if (empty($settings['base_url']) || empty($settings['agent_slug']) || empty($settings['client_id']) || empty($settings['client_secret'])) {
-        $result = array(
+        return array(
             'ok' => false,
             'message' => __('Fill in the Nalu URL, agent slug, client ID, and client secret, then save before testing.', 'nalu-ai'),
         );
-    } else {
-        // The main agent, then each agent under More agents, each with its own credentials.
-        $agents = array($settings);
+    }
 
-        foreach ((array) $settings['extra_agents'] as $extra) {
-            $agents[] = array_merge($settings, $extra);
+    // The main agent, then each agent under More agents, each with its own credentials.
+    $agents = array($settings);
+
+    foreach ((array) $settings['extra_agents'] as $extra) {
+        $agents[] = array_merge($settings, $extra);
+    }
+
+    $failures = array();
+    $details = array();
+
+    foreach ($agents as $agent) {
+        if ($agent['client_id'] === '' || $agent['client_secret'] === '') {
+            $failures[] = $agent['agent_slug'];
+            $details[] = sprintf('%s · client ID or secret missing', $agent['agent_slug']);
+            continue;
         }
 
-        $failures = array();
-        $details = array();
+        $token = nalu_ai_request_widget_token($agent);
 
-        foreach ($agents as $agent) {
-            if ($agent['client_id'] === '' || $agent['client_secret'] === '') {
-                $failures[] = $agent['agent_slug'];
-                $details[] = sprintf('%s · client ID or secret missing', $agent['agent_slug']);
-                continue;
-            }
-
-            $token = nalu_ai_request_widget_token($agent);
-
-            if (is_wp_error($token)) {
-                $data = $token->get_error_data();
-                $failures[] = $agent['agent_slug'];
-                $details[] = sprintf(
-                    '%s · %s · POST %s · status %s · siteOrigin %s',
-                    $agent['agent_slug'],
-                    $token->get_error_message(),
-                    isset($data['requestUrl']) ? $data['requestUrl'] : 'n/a',
-                    !empty($data['status']) ? $data['status'] : 'no response',
-                    isset($data['siteOrigin']) ? $data['siteOrigin'] : 'n/a'
-                );
-            } else {
-                // A working connection should take effect immediately, not after a cached failure expires.
-                delete_transient(nalu_ai_token_transient($agent));
-            }
-        }
-
-        if ($failures) {
-            $result = array(
-                'ok' => false,
-                /* translators: %s: comma-separated agent slugs */
-                'message' => sprintf(__('Connection failed for: %s', 'nalu-ai'), implode(', ', $failures)),
-                'details' => implode("\n", $details),
+        if (is_wp_error($token)) {
+            $data = $token->get_error_data();
+            $failures[] = $agent['agent_slug'];
+            $details[] = sprintf(
+                '%s · %s · POST %s · status %s · siteOrigin %s',
+                $agent['agent_slug'],
+                $token->get_error_message(),
+                isset($data['requestUrl']) ? $data['requestUrl'] : 'n/a',
+                !empty($data['status']) ? $data['status'] : 'no response',
+                isset($data['siteOrigin']) ? $data['siteOrigin'] : 'n/a'
             );
         } else {
-            $result = array(
-                'ok' => true,
-                'message' => $settings['enabled'] === '1'
-                    ? sprintf(
-                        /* translators: %d: number of agents */
-                        _n('Connected. Nalu issued a widget token for this site.', 'Connected. Nalu issued widget tokens for all %d agents.', count($agents), 'nalu-ai'),
-                        count($agents)
-                    )
-                    : __('Connected. Enable the chatbot to show it to visitors.', 'nalu-ai'),
-            );
+            // A working connection should take effect immediately, not after a cached failure expires.
+            delete_transient(nalu_ai_token_transient($agent));
         }
     }
 
-    set_transient(nalu_ai_test_result_key(), $result, MINUTE_IN_SECONDS);
-    wp_safe_redirect(nalu_ai_settings_page_url());
-    exit;
-});
+    if ($failures) {
+        return array(
+            'ok' => false,
+            /* translators: %s: comma-separated agent slugs */
+            'message' => sprintf(__('Connection failed for: %s', 'nalu-ai'), implode(', ', $failures)),
+            'details' => implode("\n", $details),
+        );
+    }
+
+    return array(
+        'ok' => true,
+        'message' => $settings['enabled'] === '1'
+            ? sprintf(
+                /* translators: %d: number of agents */
+                _n('Connected. Nalu issued a widget token for this site.', 'Connected. Nalu issued widget tokens for all %d agents.', count($agents), 'nalu-ai'),
+                count($agents)
+            )
+            : __('Connected. Enable the chatbot to show it to visitors.', 'nalu-ai'),
+    );
+}
