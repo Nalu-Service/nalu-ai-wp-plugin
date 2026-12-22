@@ -32,8 +32,8 @@ function nalu_ai_request_widget_token($settings) {
         'timeout' => 10,
         'headers' => array(
             'Content-Type' => 'application/json',
-            'x-nalu-client-id' => $settings['client_id'],
-            'x-nalu-client-secret' => $settings['client_secret'],
+            'x-noevora-client-id' => $settings['client_id'],
+            'x-noevora-client-secret' => $settings['client_secret'],
         ),
         'body' => wp_json_encode(array(
             'agentSlug' => $settings['agent_slug'],
