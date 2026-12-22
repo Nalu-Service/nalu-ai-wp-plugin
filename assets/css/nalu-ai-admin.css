@@ -20,12 +20,12 @@
     max-width: none;
 }
 
-/* Test connection: spinner beside the button, and multi-line failure details. */
-.nalu-ai-test-spinner {
+/* Test connection and Check for updates: spinner beside the button, and multi-line failure details. */
+.nalu-ai-action-spinner {
     float: none;
     margin-top: 0;
 }
 
-.nalu-ai-test-details {
+.nalu-ai-action-details {
     white-space: pre-line;
 }

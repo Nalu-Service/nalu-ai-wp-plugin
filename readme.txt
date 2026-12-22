@@ -31,7 +31,8 @@ To keep the client secret out of the database, define it in `wp-config.php` inst
 == Updates ==
 
 From 2.0.0 on, new versions appear on the **Plugins** screen like any other plugin update, and
-you can turn on automatic updates there. Updates come from this plugin's GitHub releases.
+you can turn on automatic updates there. Updates come from this plugin's GitHub releases. To look for
+one right away, use **Check for updates** in **Settings > Nalu AI**.
 
 **Upgrading from 1.x:** 1.x can't update itself, so install 2.0.0 by hand once. Your settings are kept.
 
@@ -69,6 +70,7 @@ Yes. The page only contains a static script; the widget token is fetched from th
 
 = 2.1.3 =
 * Test connection runs without reloading the settings page and shows the result under the button.
+* **Settings > Nalu AI** has a "Check for updates" button that looks for a new version right away.
 
 = 2.1.2 =
 * Fixed chats not loading with "Missing client credentials" (status 401). The server now reads the client ID and secret from `x-noevora-client-id` and `x-noevora-client-secret`, so the plugin sends those headers.

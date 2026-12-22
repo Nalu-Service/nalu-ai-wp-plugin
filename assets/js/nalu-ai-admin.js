@@ -1,9 +1,10 @@
 /**
  * Settings > Nalu AI:
  * - "Add another agent" appends an empty row to the More agents table.
- * - "Test connection" runs in place through admin-ajax.php and shows the result under the button.
- * Without this script both still work: saving adds a fresh empty row, and the test form posts
- * to admin-post.php and reloads the page with the result.
+ * - "Test connection" and "Check for updates" run in place through admin-ajax.php and show the
+ *   result under the button.
+ * Without this script all still work: saving adds a fresh empty row, and the action forms post
+ * to admin-post.php and reload the page with the result.
  */
 (function () {
     'use strict';
@@ -45,69 +46,76 @@
 (function () {
     'use strict';
 
-    var form = document.querySelector('[data-nalu-ai-test-connection]');
-    var output = document.querySelector('[data-nalu-ai-test-result]');
-
-    if (!form || !output || !window.fetch || !window.FormData) {
+    if (!window.fetch || !window.FormData) {
         return;
     }
 
-    var button = form.querySelector('[type="submit"]');
-    var spinner = form.querySelector('.spinner');
+    document.querySelectorAll('[data-nalu-ai-action]').forEach(function (form) {
+        var output = form.querySelector('[data-nalu-ai-action-result]');
+        var button = form.querySelector('[type="submit"]');
+        var spinner = form.querySelector('.spinner');
 
-    function showResult(result) {
-        var notice = document.createElement('div');
-        notice.className = 'notice inline notice-' + (result.ok ? 'success' : 'error');
+        function showResult(result) {
+            var notice = document.createElement('div');
+            notice.className = 'notice inline notice-' + (result.ok ? 'success' : 'error');
 
-        var message = document.createElement('p');
-        message.textContent = result.message;
-        notice.appendChild(message);
+            var message = document.createElement('p');
+            message.textContent = result.message;
+            notice.appendChild(message);
 
-        if (result.details) {
-            var details = document.createElement('p');
-            var code = document.createElement('code');
-            code.className = 'nalu-ai-test-details';
-            code.textContent = result.details;
-            details.appendChild(code);
-            notice.appendChild(details);
+            if (result.link) {
+                var link = document.createElement('a');
+                link.href = result.link.url;
+                link.textContent = result.link.label;
+                message.append(' ', link);
+            }
+
+            if (result.details) {
+                var details = document.createElement('p');
+                var code = document.createElement('code');
+                code.className = 'nalu-ai-action-details';
+                code.textContent = result.details;
+                details.appendChild(code);
+                notice.appendChild(details);
+            }
+
+            output.replaceChildren(notice);
         }
 
-        output.replaceChildren(notice);
-    }
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
 
-    form.addEventListener('submit', function (event) {
-        event.preventDefault();
+            if (button.disabled) {
+                return;
+            }
 
-        if (button.disabled) {
-            return;
-        }
+            button.disabled = true;
+            spinner.classList.add('is-active');
+            output.replaceChildren();
 
-        button.disabled = true;
-        spinner.classList.add('is-active');
-        output.replaceChildren();
-
-        fetch(form.getAttribute('data-ajax-url'), {
-            method: 'POST',
-            body: new FormData(form),
-            credentials: 'same-origin',
-        })
-            .then(function (response) {
-                return response.json();
+            fetch(form.getAttribute('data-ajax-url'), {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
             })
-            .then(function (result) {
-                if (!result || typeof result.message !== 'string') {
-                    throw new Error('Unexpected response');
-                }
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (result) {
+                    if (!result || typeof result.message !== 'string') {
+                        throw new Error('Unexpected response');
+                    }
 
-                showResult(result);
-            })
-            .catch(function () {
-                // A non-JSON reply, e.g. an expired nonce ("-1") or a network error.
-                showResult({ ok: false, message: form.getAttribute('data-error-message') });
-            })
-            .finally(function () {
-                button.disabled = false;
-                spinner.classList.remove('is-active');
-            });
+                    showResult(result);
+                })
+                .catch(function () {
+                    // A non-JSON reply, e.g. an expired nonce ("-1") or a network error.
+                    showResult({ ok: false, message: form.getAttribute('data-error-message') });
+                })
+                .finally(function () {
+                    button.disabled = false;
+                    spinner.classList.remove('is-active');
+                });
+        });
     });
 })();
