@@ -1,64 +1,70 @@
-=== Nalu AI ===
+=== Noevora ===
 Contributors: naluservices
 Tags: chatbot, ai, chat widget
 Requires at least: 6.3
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.1.3
+Stable tag: 2.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Adds your Nalu AI chatbot to your WordPress site as a floating chat widget.
+Adds your Noevora AI chatbot to your WordPress site as a floating chat widget.
 
 == Description ==
 
 The plugin exchanges your agent's client credentials for a short-lived widget token on the
-server, so the client secret never reaches visitors' browsers, and then loads the hosted Nalu
-chat widget.
+server, so the client secret never reaches visitors' browsers, and then loads the hosted
+Noevora chat widget.
 
 == Installation ==
 
-1. In Nalu, open your agent and set its platform to **WordPress**. Make sure it is active and published.
-2. Install and activate this plugin, then go to **Settings > Nalu AI**.
-3. Enter the Nalu URL (for example `https://dreamit.naluservices.com`), the agent slug, and the client ID and secret from the agent's embed credentials.
-4. Add the site origin shown on the settings page to the agent's Allowed Origins in Nalu.
-5. Click **Test connection**, then tick **Enabled** and save.
+1. In Noevora, open your agent and set its platform to **WordPress**. Make sure it is active and published.
+2. Install and activate this plugin, then go to **Noevora** in the sidebar.
+3. Enter the Noevora URL (for example `https://noevora.ai`), the agent slug, and the client ID and secret from the agent's embed credentials.
+4. Add the site origin shown on the settings page to the agent's Allowed Origins in Noevora.
+5. Click **Test connection**, then turn on **Show the chatbot on the site** and save.
 
 To keep the client secret out of the database, define it in `wp-config.php` instead:
 
     define( 'NALU_AI_CLIENT_SECRET', 'your-client-secret' );
 
+== Renamed from Nalu AI ==
+
+Before 2.2.0 this plugin was called Nalu AI and its settings were under **Settings > Nalu AI**. Your
+settings, `NALU_AI_CLIENT_SECRET`, and `[nalu_ai_chatbot]` shortcodes keep working. The plugin's folder
+and the release file are still named `nalu-ai`, so existing sites can update.
+
 == Updates ==
 
 From 2.0.0 on, new versions appear on the **Plugins** screen like any other plugin update, and
 you can turn on automatic updates there. Updates come from this plugin's GitHub releases. To look for
-one right away, use **Check for updates** in **Settings > Nalu AI**.
+one right away, use **Check for updates** in **Noevora** in the sidebar.
 
 **Upgrading from 1.x:** 1.x can't update itself, so install 2.0.0 by hand once. Your settings are kept.
 
 1. Deactivate and delete the old Nalu AI plugin.
 2. Go to **Plugins > Add New > Upload Plugin** and upload `nalu-ai.zip` from the latest release.
-3. Activate it and check **Settings > Nalu AI**.
+3. Activate it and check **Noevora** in the sidebar.
 
 == Frequently Asked Questions ==
 
 = How do I show the chatbot on some pages only? =
 
-Set Display mode to "Only pages with the shortcode" and add `[nalu_ai_chatbot]` to those pages.
-The chatbot still floats in the corner. `[nalu_ai_chatbot width="420px" height="640px"]` overrides
+Under Display, choose "Only pages with the shortcode" and add `[noevora_chatbot]` to those pages.
+The chatbot still floats in the corner. `[noevora_chatbot width="420px" height="640px"]` overrides
 its size on that page.
 
 = How do I put the chat inside a page instead of floating? =
 
-Add `[nalu_ai_chatbot mode="inline" height="640px"]` where the chat should appear, for example in a
+Add `[noevora_chatbot mode="inline" height="640px"]` where the chat should appear, for example in a
 Shortcode block in the middle of the page. It shows as part of the page, with no launcher button or
 header, and fills the content column (`width` caps it). That page doesn't also get the floating chat.
 
 = Can different pages use different agents? =
 
-Yes. Add each extra agent under **Settings > Nalu AI > More agents** with its own slug, client ID,
-and client secret from Nalu, and add this site to that agent's Allowed Origins in Nalu. Then use
-`[nalu_ai_chatbot agent="parts-lead" mode="inline"]` on the page that should use it. Without `agent`,
+Yes. Add each extra agent under **Noevora > More agents** with its own slug, client ID,
+and client secret from Noevora, and add this site to that agent's Allowed Origins in Noevora. Then use
+`[noevora_chatbot agent="parts-lead" mode="inline"]` on the page that should use it. Without `agent`,
 the main agent is used. Test connection checks every agent.
 
 = Does it work with page caching plugins? =
@@ -67,6 +73,12 @@ Yes. The page only contains a static script; the widget token is fetched from th
 `/wp-json/nalu-ai/v1/widget-config` endpoint.
 
 == Changelog ==
+
+= 2.2.0 =
+* Nalu AI is now Noevora, with the Noevora logo. Settings and existing shortcodes keep working.
+* Noevora has its own item in the admin sidebar instead of a page under Settings.
+* Redesigned settings page: on/off status, grouped settings, copy buttons, and a layout that fits phones.
+* New shortcode name `[noevora_chatbot]`. `[nalu_ai_chatbot]` still works.
 
 = 2.1.3 =
 * Test connection runs without reloading the settings page and shows the result under the button.

@@ -151,6 +151,7 @@ add_filter('update_plugins_github.com', function ($update, $plugin_data, $plugin
         'version' => $release['version'],
         'url' => $release['url'],
         'package' => $release['package'],
+        'icons' => array('default' => plugins_url('assets/img/noevora-icon.png', NALU_AI_FILE)),
         'requires_php' => isset($plugin_data['RequiresPHP']) ? $plugin_data['RequiresPHP'] : '',
     );
 }, 10, 3);
@@ -203,7 +204,7 @@ add_filter('upgrader_source_selection', function ($source, $remote_source, $upgr
     }
 
     if (!$wp_filesystem->move($source, $desired, true)) {
-        return new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Nalu AI update.', 'nalu-ai'));
+        return new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Noevora update.', 'nalu-ai'));
     }
 
     return $desired;

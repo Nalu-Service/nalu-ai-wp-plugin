@@ -3,7 +3,7 @@
  * Public endpoint the frontend script calls for the widget config and access token.
  *
  * It is public on purpose (every visitor's browser needs a token), so errors are
- * generic: URLs, origins, and Nalu's responses are logged, never returned.
+ * generic: URLs, origins, and Noevora's responses are logged, never returned.
  */
 
 defined('ABSPATH') || exit;
