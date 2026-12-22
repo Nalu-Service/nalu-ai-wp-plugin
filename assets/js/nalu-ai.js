@@ -1,8 +1,8 @@
 /**
- * Mounts the hosted Nalu chat widget (<my-chatbot-widget>) on the page: the floating
+ * Mounts the hosted Noevora chat widget (<my-chatbot-widget>) on the page: the floating
  * chat, and an inline chat wherever [nalu_ai_chatbot mode="inline"] is placed.
  *
- * The widget's access token, and the chat token Nalu derives from it, expire.
+ * The widget's access token, and the chat token Noevora derives from it, expire.
  * When that happens the chat stops working, so the widget is replaced with a
  * freshly configured one (on expiry, or when the tab becomes visible again).
  */
@@ -32,7 +32,7 @@
           "error",
           () => {
             delete scripts[src];
-            reject(new Error("Failed to load the Nalu widget script"));
+            reject(new Error("Failed to load the Noevora widget script"));
           },
           { once: true }
         );
@@ -130,7 +130,7 @@
         scheduleRefresh();
       })()
         .catch((error) => {
-          console.error("Nalu AI:", error);
+          console.error("Noevora:", error);
         })
         .finally(() => {
           state.pending = null;

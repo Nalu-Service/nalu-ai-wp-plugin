@@ -1,6 +1,10 @@
-# Nalu AI WordPress plugin
+# Noevora WordPress plugin
 
-Adds a Nalu AI v2 chatbot to a WordPress site. Setup and user-facing docs are in [readme.txt](readme.txt).
+Adds a Noevora chatbot to a WordPress site. Setup and user-facing docs are in [readme.txt](readme.txt).
+
+The plugin was called Nalu AI before 2.2.0. The `nalu-ai` folder and file names, the `nalu-ai.zip` release
+asset, the `nalu_ai_*` option and function names, and the `[nalu_ai_chatbot]` shortcode keep the old name on
+purpose: installed sites find updates, settings, and content by them.
 
 ## Releasing a new version
 

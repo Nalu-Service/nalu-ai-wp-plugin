@@ -41,20 +41,23 @@ add_action('wp_enqueue_scripts', function () {
 });
 
 /**
- * [nalu_ai_chatbot]
- * [nalu_ai_chatbot width="420px" height="640px"]
- * [nalu_ai_chatbot mode="inline" agent="parts-lead" height="640px"]
+ * [noevora_chatbot]
+ * [noevora_chatbot width="420px" height="640px"]
+ * [noevora_chatbot mode="inline" agent="parts-lead" height="640px"]
  *
  * Floating (the default): shows the floating chatbot on this page, optionally resized;
  * where the shortcode sits in the content doesn't matter.
  * Inline: shows the chat right where the shortcode is, as part of the page, with no
  * launcher or header. `width` is then its maximum width; it fills the content column.
  *
- * `agent` picks one of the agents under Settings > Nalu AI > More agents; without it the
+ * `agent` picks one of the agents under Noevora > More agents; without it the
  * main agent is used. A page with a chatbot shortcode doesn't also get the automatic
  * floating chat.
+ *
+ * [nalu_ai_chatbot] is the name from before the rename to Noevora. Sites have it in their
+ * content, so it has to keep working.
  */
-add_shortcode('nalu_ai_chatbot', function ($atts) {
+function nalu_ai_render_shortcode($atts, $content, $tag) {
     $settings = nalu_ai_get_settings();
 
     $atts = shortcode_atts(array(
@@ -62,7 +65,7 @@ add_shortcode('nalu_ai_chatbot', function ($atts) {
         'height' => '',
         'mode' => 'floating',
         'agent' => '',
-    ), $atts, 'nalu_ai_chatbot');
+    ), $atts, $tag);
 
     $mode = $atts['mode'] === 'inline' ? 'inline' : 'floating';
     $agent = nalu_ai_sanitize_agent_slug($atts['agent']);
@@ -95,4 +98,7 @@ add_shortcode('nalu_ai_chatbot', function ($atts) {
         $mode === 'floating' ? ' hidden' : '',
         $attributes
     );
-});
+}
+
+add_shortcode('noevora_chatbot', 'nalu_ai_render_shortcode');
+add_shortcode('nalu_ai_chatbot', 'nalu_ai_render_shortcode');

@@ -62,7 +62,7 @@ function nalu_ai_is_ready($settings) {
 }
 
 /**
- * Agent slugs are letters, digits, hyphens, and underscores. Nalu slugs are case-sensitive
+ * Agent slugs are letters, digits, hyphens, and underscores. Noevora slugs are case-sensitive
  * (e.g. "UxXoq"), so the case is kept exactly as entered.
  */
 function nalu_ai_sanitize_agent_slug($value) {

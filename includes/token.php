@@ -1,6 +1,6 @@
 <?php
 /**
- * Exchanges the client credentials for a short-lived Nalu widget access token.
+ * Exchanges the client credentials for a short-lived Noevora widget access token.
  *
  * The token is scoped to the agent and this site's origin, not to a visitor, so
  * one cached token serves every page view. It is only reused while it still has
@@ -13,7 +13,7 @@ const NALU_AI_TOKEN_MIN_LIFETIME = 90 * MINUTE_IN_SECONDS;
 const NALU_AI_TOKEN_ERROR_TTL = MINUTE_IN_SECONDS;
 
 /**
- * Calls Nalu's POST /api/v1/widget/token.
+ * Calls Noevora's POST /api/v1/widget/token.
  *
  * @return array{accessToken: string, expiresAt: int|null}|WP_Error Error data holds
  *         diagnostics (status, requestUrl, siteOrigin) meant for admins only.
@@ -56,7 +56,7 @@ function nalu_ai_request_widget_token($settings) {
     if ($status !== 200 || empty($body['accessToken'])) {
         $message = is_array($body) && !empty($body['error'])
             ? (string) $body['error']
-            : __('Nalu did not return a widget token.', 'nalu-ai');
+            : __('Noevora did not return a widget token.', 'nalu-ai');
 
         return new WP_Error('nalu_ai_token_rejected', $message, $diagnostics + array('status' => $status));
     }
@@ -101,7 +101,7 @@ function nalu_ai_get_widget_token($settings) {
 
     if (is_array($cached) && isset($cached['key']) && hash_equals($cached['key'], $key)) {
         if (!empty($cached['failed'])) {
-            return new WP_Error('nalu_ai_token_unavailable', __('Nalu widget token is temporarily unavailable.', 'nalu-ai'));
+            return new WP_Error('nalu_ai_token_unavailable', __('Noevora widget token is temporarily unavailable.', 'nalu-ai'));
         }
 
         if (!empty($cached['expiresAt']) && $cached['expiresAt'] - time() >= NALU_AI_TOKEN_MIN_LIFETIME) {

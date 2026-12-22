@@ -1,9 +1,10 @@
 /**
- * Settings > Nalu AI:
+ * The Noevora screen:
  * - "Add another agent" appends an empty row to the More agents table.
  * - "Test connection" and "Check for updates" run in place through admin-ajax.php and show the
  *   result under the button.
- * Without this script all still work: saving adds a fresh empty row, and the action forms post
+ * - Copy buttons, and a note beside Save when there are unsaved changes.
+ * Without this script the rest still works: saving adds a fresh empty row, and the action forms post
  * to admin-post.php and reload the page with the result.
  */
 (function () {
@@ -118,4 +119,34 @@
                 });
         });
     });
+})();
+
+(function () {
+    'use strict';
+
+    // The clipboard is only available on https (and localhost); elsewhere the buttons stay hidden.
+    if (navigator.clipboard) {
+        document.querySelectorAll('[data-nalu-ai-copy]').forEach(function (button) {
+            var label = button.textContent;
+
+            button.hidden = false;
+            button.addEventListener('click', function () {
+                navigator.clipboard.writeText(button.getAttribute('data-nalu-ai-copy')).then(function () {
+                    button.textContent = button.getAttribute('data-copied-label');
+                    setTimeout(function () {
+                        button.textContent = label;
+                    }, 2000);
+                }, function () {});
+            });
+        });
+    }
+
+    var settings = document.querySelector('[data-nalu-ai-settings]');
+    var unsaved = document.querySelector('[data-nalu-ai-unsaved]');
+
+    if (settings && unsaved) {
+        settings.addEventListener('input', function () {
+            unsaved.textContent = unsaved.getAttribute('data-nalu-ai-unsaved');
+        });
+    }
 })();
