@@ -1,5 +1,5 @@
-# Pushing a vX.Y.Z tag publishes a GitHub release with nalu-ai.zip attached.
-# Sites running the plugin pick it up from the latest release (includes/updater.php).
+# Pushing a vX.Y.Z tag publishes nalu-ai.zip to noevora.ai, where sites running the plugin
+# look for updates (includes/updater.php).
 name: Release
 
 on:
@@ -7,7 +7,10 @@ on:
     tags: ["v*.*.*"]
 
 permissions:
-  contents: write
+  contents: write # for the GitHub release; `read` once that step is gone
+  id-token: write # proves to noevora.ai that this workflow is asking
+
+concurrency: release
 
 jobs:
   release:
@@ -18,7 +21,21 @@ jobs:
       - name: Build nalu-ai.zip
         run: bin/build-zip.sh "$GITHUB_REF_NAME"
 
-      - name: Publish release
+      # Noevora accepts the zip only with a token GitHub signed for this workflow on a version
+      # tag, so there is no secret to store. It checks the workflow's file name and repository.
+      - name: Publish to noevora.ai
+        run: |
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://noevora.ai" | jq -er .value)
+          curl --fail-with-body -sS --retry 3 -X POST \
+            -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/zip" \
+            --data-binary @nalu-ai.zip \
+            https://noevora.ai/api/v1/wordpress-plugin
+
+      # Versions 2.0.0 to 2.2.1 only look for updates here. Delete this step when the
+      # repository goes private: those sites can't see its releases any more.
+      - name: Publish GitHub release for older versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" nalu-ai.zip --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

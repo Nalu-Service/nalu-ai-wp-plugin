@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat widget
 Requires at least: 6.3
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.2.1
+Stable tag: 2.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,13 +37,14 @@ and the release file are still named `nalu-ai`, so existing sites can update.
 == Updates ==
 
 From 2.0.0 on, new versions appear on the **Plugins** screen like any other plugin update, and
-you can turn on automatic updates there. Updates come from this plugin's GitHub releases. To look for
+you can turn on automatic updates there. Updates come from noevora.ai. To look for
 one right away, use **Check for updates** in **Noevora** in the sidebar.
 
-**Upgrading from 1.x:** 1.x can't update itself, so install 2.0.0 by hand once. Your settings are kept.
+**Upgrading from 1.x:** 1.x can't update itself, so install the latest version by hand once. Your settings are kept.
 
 1. Deactivate and delete the old Nalu AI plugin.
-2. Go to **Plugins > Add New > Upload Plugin** and upload `nalu-ai.zip` from the latest release.
+2. Go to **Plugins > Add New > Upload Plugin** and upload `nalu-ai.zip`
+   from https://noevora.ai/api/v1/wordpress-plugin/download.
 3. Activate it and check **Noevora** in the sidebar.
 
 == Frequently Asked Questions ==
@@ -73,6 +74,9 @@ Yes. The page only contains a static script; the widget token is fetched from th
 `/wp-json/nalu-ai/v1/widget-config` endpoint.
 
 == Changelog ==
+
+= 2.3.0 =
+* Updates come from noevora.ai instead of GitHub. Install this version to keep getting updates.
 
 = 2.2.1 =
 * Fixed the settings page showing without its design after an update on hosts whose CDN keeps serving the old stylesheet.
