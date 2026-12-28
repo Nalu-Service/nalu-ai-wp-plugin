@@ -77,6 +77,7 @@ Yes. The page only contains a static script; the widget token is fetched from th
 
 = 2.3.0 =
 * Updates come from noevora.ai instead of GitHub. Install this version to keep getting updates.
+* An update that needs a newer PHP or WordPress version than your site has is no longer installed.
 
 = 2.2.1 =
 * Fixed the settings page showing without its design after an update on hosts whose CDN keeps serving the old stylesheet.

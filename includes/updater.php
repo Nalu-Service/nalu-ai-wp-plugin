@@ -130,7 +130,6 @@ add_filter('update_plugins_noevora.ai', function ($update, $plugin_data, $plugin
         'url' => 'https://noevora.ai',
         'package' => NALU_AI_RELEASE_URL . '/download',
         'icons' => array('default' => plugins_url('assets/img/noevora-icon.png', NALU_AI_FILE)),
-        'requires_php' => isset($plugin_data['RequiresPHP']) ? $plugin_data['RequiresPHP'] : '',
     );
 }, 10, 3);
 
@@ -149,8 +148,6 @@ add_filter('plugins_api', function ($result, $action, $args) {
         'version' => $release ? $release['version'] : $plugin['Version'],
         'author' => $plugin['Author'],
         'homepage' => 'https://noevora.ai',
-        'requires' => $plugin['RequiresWP'],
-        'requires_php' => $plugin['RequiresPHP'],
         'last_updated' => $release ? $release['published'] : '',
         'download_link' => $release ? NALU_AI_RELEASE_URL . '/download' : '',
         'sections' => array(
@@ -162,30 +159,49 @@ add_filter('plugins_api', function ($result, $action, $args) {
     );
 }, 10, 3);
 
-/*
- * The release zip unpacks to nalu-ai/, but existing sites may have the plugin in
- * another folder (e.g. nalu-ai-wp-plugin-1.0.0 from a GitHub source download).
- * Unpacking into a different folder would change the plugin's path and leave it
- * deactivated, so the update is moved into the folder the site already uses.
- */
+// Runs on the unpacked release before it replaces the installed plugin.
 add_filter('upgrader_source_selection', function ($source, $remote_source, $upgrader, $hook_extra = array()) {
     global $wp_filesystem;
 
-    if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== plugin_basename(NALU_AI_FILE) || is_wp_error($source)) {
+    $plugin_file = plugin_basename(NALU_AI_FILE);
+
+    if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== $plugin_file || is_wp_error($source)) {
         return $source;
     }
 
+    if (file_exists(dirname(NALU_AI_FILE) . '/.git')) {
+        // Updating deletes the plugin's folder, and with it any work that was never pushed.
+        $result = new WP_Error('nalu_ai_git_checkout', __('This copy of Noevora is a Git checkout, and updating would delete it. Update it with Git instead.', 'nalu-ai'));
+    } else {
+        // Refuses a release that needs a newer PHP or WordPress than the site has. WordPress
+        // skips this check for automatic updates and update.php links.
+        $result = $upgrader->check_package($source);
+    }
+
+    // The release zip unpacks to nalu-ai/, but existing sites may have the plugin in another
+    // folder (e.g. nalu-ai-wp-plugin-1.0.0 from a GitHub source download). Unpacking into a
+    // different folder would change the plugin's path and leave it deactivated, so the update
+    // is moved into the folder the site already uses.
     $desired = trailingslashit($remote_source) . nalu_ai_plugin_slug() . '/';
 
-    if (untrailingslashit($source) === untrailingslashit($desired)) {
-        return $source;
+    if (!is_wp_error($result) && untrailingslashit($result) !== untrailingslashit($desired)) {
+        $result = $wp_filesystem->move($result, $desired, true)
+            ? $desired
+            : new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Noevora update.', 'nalu-ai'));
     }
 
-    if (!$wp_filesystem->move($source, $desired, true)) {
-        return new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Noevora update.', 'nalu-ai'));
+    // By now WordPress has turned on maintenance mode (automatic updates) or deactivated the
+    // plugin (update.php links). After a refusal it doesn't undo the second, and before 6.6
+    // not the first either.
+    if (is_wp_error($result)) {
+        if (wp_doing_cron()) {
+            $upgrader->maintenance_mode(false);
+        } elseif (!is_plugin_active($plugin_file)) {
+            activate_plugin($plugin_file, '', !empty($upgrader->skin->plugin_network_active), true);
+        }
     }
 
-    return $desired;
+    return $result;
 }, 10, 4);
 
 // Dashboard > Updates > "Check again" and finished updates skip the 6-hour cache.
