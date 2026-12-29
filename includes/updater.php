@@ -1,25 +1,23 @@
 <?php
 /**
- * Updates from GitHub Releases through WordPress's own update system.
+ * Updates from noevora.ai through WordPress's own update system.
  *
- * The `Update URI` plugin header makes WordPress ask the `update_plugins_github.com`
+ * The `Update URI` plugin header makes WordPress ask the `update_plugins_noevora.ai`
  * filter (instead of wordpress.org) whether a newer version exists. Updates then
  * show on the Plugins screen and work with one-click and automatic updates.
  *
- * A release must be tagged vX.Y.Z and carry a `nalu-ai.zip` asset; the release
- * workflow in .github/workflows/release.yml builds both.
+ * Pushing a vX.Y.Z tag publishes the version there (.github/workflows/release.yml).
  */
 
 defined('ABSPATH') || exit;
 
-const NALU_AI_GITHUB_REPO = 'Nalu-Service/nalu-ai-wp-plugin';
-const NALU_AI_RELEASE_ASSET = 'nalu-ai.zip';
+const NALU_AI_RELEASE_URL = 'https://noevora.ai/api/v1/wordpress-plugin';
 const NALU_AI_RELEASE_TRANSIENT = 'nalu_ai_latest_release';
 
 /**
  * Latest published release, cached for 6 hours (1 hour after a failed check).
  *
- * @return array{version: string, package: string, url: string, notes: string, published: string}|null
+ * @return array{version: string, notes: string, published: string}|null
  */
 function nalu_ai_get_latest_release() {
     $cached = get_site_transient(NALU_AI_RELEASE_TRANSIENT);
@@ -28,19 +26,14 @@ function nalu_ai_get_latest_release() {
         return empty($cached['version']) ? null : $cached;
     }
 
-    $response = wp_remote_get('https://api.github.com/repos/' . NALU_AI_GITHUB_REPO . '/releases/latest', array(
-        'timeout' => 10,
-        'headers' => array('Accept' => 'application/vnd.github+json'),
-    ));
+    $response = wp_remote_get(NALU_AI_RELEASE_URL, array('timeout' => 10));
     $body = json_decode(wp_remote_retrieve_body($response), true);
-    $release = is_array($body) ? nalu_ai_parse_release($body) : null;
+    $release = wp_remote_retrieve_response_code($response) === 200 && is_array($body) ? nalu_ai_parse_release($body) : null;
 
     if ($release === null) {
-        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 404) {
-            error_log('[nalu-ai] Update check failed: ' . (is_wp_error($response)
-                ? $response->get_error_message()
-                : 'HTTP ' . wp_remote_retrieve_response_code($response)));
-        }
+        error_log('[nalu-ai] Update check failed: ' . (is_wp_error($response)
+            ? $response->get_error_message()
+            : 'HTTP ' . wp_remote_retrieve_response_code($response)));
 
         set_site_transient(NALU_AI_RELEASE_TRANSIENT, array(), HOUR_IN_SECONDS);
 
@@ -52,38 +45,23 @@ function nalu_ai_get_latest_release() {
     return $release;
 }
 
-/**
- * Reads a GitHub release payload. Only a vX.Y.Z tag with a nalu-ai.zip asset
- * downloaded from this repository's releases counts as an update.
- */
+/** Reads Noevora's release response. Only an X.Y.Z version counts as an update. */
 function nalu_ai_parse_release($body) {
-    $tag = isset($body['tag_name']) ? (string) $body['tag_name'] : '';
+    $version = isset($body['version']) && is_string($body['version']) ? $body['version'] : '';
 
-    if (!preg_match('/^v?(\d+\.\d+\.\d+)$/', $tag, $matches) || !empty($body['draft']) || !empty($body['prerelease'])) {
+    if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
         return null;
     }
 
-    $download_prefix = 'https://github.com/' . NALU_AI_GITHUB_REPO . '/releases/download/';
-
-    foreach (isset($body['assets']) && is_array($body['assets']) ? $body['assets'] : array() as $asset) {
-        $url = isset($asset['browser_download_url']) ? (string) $asset['browser_download_url'] : '';
-
-        if (isset($asset['name']) && $asset['name'] === NALU_AI_RELEASE_ASSET && strpos($url, $download_prefix) === 0) {
-            return array(
-                'version' => $matches[1],
-                'package' => $url,
-                'url' => isset($body['html_url']) ? (string) $body['html_url'] : '',
-                'notes' => isset($body['body']) ? (string) $body['body'] : '',
-                'published' => isset($body['published_at']) ? (string) $body['published_at'] : '',
-            );
-        }
-    }
-
-    return null;
+    return array(
+        'version' => $version,
+        'notes' => isset($body['notes']) ? (string) $body['notes'] : '',
+        'published' => isset($body['publishedAt']) ? (string) $body['publishedAt'] : '',
+    );
 }
 
 /**
- * Asks GitHub for the latest release now instead of waiting for the cached check, and has
+ * Asks Noevora for the latest release now instead of waiting for the cached check, and has
  * WordPress refresh its own update list so the new version can be installed right away.
  *
  * @return array{ok: bool, message: string, link?: array{url: string, label: string}}
@@ -114,7 +92,7 @@ function nalu_ai_check_for_updates() {
 
     $release = nalu_ai_get_latest_release();
 
-    // No release means GitHub could not be reached. A newer release that WordPress did not list
+    // No release means Noevora could not be reached. A newer release that WordPress did not list
     // means its own update check failed. Neither may be reported as "up to date".
     if ($release === null || version_compare($release['version'], NALU_AI_VERSION, '>')) {
         return array(
@@ -134,7 +112,7 @@ function nalu_ai_plugin_slug() {
     return dirname(plugin_basename(NALU_AI_FILE));
 }
 
-add_filter('update_plugins_github.com', function ($update, $plugin_data, $plugin_file) {
+add_filter('update_plugins_noevora.ai', function ($update, $plugin_data, $plugin_file) {
     if ($plugin_file !== plugin_basename(NALU_AI_FILE)) {
         return $update;
     }
@@ -149,10 +127,9 @@ add_filter('update_plugins_github.com', function ($update, $plugin_data, $plugin
     return array(
         'slug' => nalu_ai_plugin_slug(),
         'version' => $release['version'],
-        'url' => $release['url'],
-        'package' => $release['package'],
+        'url' => 'https://noevora.ai',
+        'package' => NALU_AI_RELEASE_URL . '/download',
         'icons' => array('default' => plugins_url('assets/img/noevora-icon.png', NALU_AI_FILE)),
-        'requires_php' => isset($plugin_data['RequiresPHP']) ? $plugin_data['RequiresPHP'] : '',
     );
 }, 10, 3);
 
@@ -170,11 +147,9 @@ add_filter('plugins_api', function ($result, $action, $args) {
         'slug' => nalu_ai_plugin_slug(),
         'version' => $release ? $release['version'] : $plugin['Version'],
         'author' => $plugin['Author'],
-        'homepage' => 'https://github.com/' . NALU_AI_GITHUB_REPO,
-        'requires' => $plugin['RequiresWP'],
-        'requires_php' => $plugin['RequiresPHP'],
+        'homepage' => 'https://noevora.ai',
         'last_updated' => $release ? $release['published'] : '',
-        'download_link' => $release ? $release['package'] : '',
+        'download_link' => $release ? NALU_AI_RELEASE_URL . '/download' : '',
         'sections' => array(
             'description' => esc_html($plugin['Description']),
             'changelog' => $release && $release['notes'] !== ''
@@ -184,30 +159,49 @@ add_filter('plugins_api', function ($result, $action, $args) {
     );
 }, 10, 3);
 
-/*
- * The release zip unpacks to nalu-ai/, but existing sites may have the plugin in
- * another folder (e.g. nalu-ai-wp-plugin-1.0.0 from a GitHub source download).
- * Unpacking into a different folder would change the plugin's path and leave it
- * deactivated, so the update is moved into the folder the site already uses.
- */
+// Runs on the unpacked release before it replaces the installed plugin.
 add_filter('upgrader_source_selection', function ($source, $remote_source, $upgrader, $hook_extra = array()) {
     global $wp_filesystem;
 
-    if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== plugin_basename(NALU_AI_FILE) || is_wp_error($source)) {
+    $plugin_file = plugin_basename(NALU_AI_FILE);
+
+    if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== $plugin_file || is_wp_error($source)) {
         return $source;
     }
 
+    if (file_exists(dirname(NALU_AI_FILE) . '/.git')) {
+        // Updating deletes the plugin's folder, and with it any work that was never pushed.
+        $result = new WP_Error('nalu_ai_git_checkout', __('This copy of Noevora is a Git checkout, and updating would delete it. Update it with Git instead.', 'nalu-ai'));
+    } else {
+        // Refuses a release that needs a newer PHP or WordPress than the site has. WordPress
+        // skips this check for automatic updates and update.php links.
+        $result = $upgrader->check_package($source);
+    }
+
+    // The release zip unpacks to nalu-ai/, but existing sites may have the plugin in another
+    // folder (e.g. nalu-ai-wp-plugin-1.0.0 from a GitHub source download). Unpacking into a
+    // different folder would change the plugin's path and leave it deactivated, so the update
+    // is moved into the folder the site already uses.
     $desired = trailingslashit($remote_source) . nalu_ai_plugin_slug() . '/';
 
-    if (untrailingslashit($source) === untrailingslashit($desired)) {
-        return $source;
+    if (!is_wp_error($result) && untrailingslashit($result) !== untrailingslashit($desired)) {
+        $result = $wp_filesystem->move($result, $desired, true)
+            ? $desired
+            : new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Noevora update.', 'nalu-ai'));
     }
 
-    if (!$wp_filesystem->move($source, $desired, true)) {
-        return new WP_Error('nalu_ai_update_rename_failed', __('Could not prepare the Noevora update.', 'nalu-ai'));
+    // By now WordPress has turned on maintenance mode (automatic updates) or deactivated the
+    // plugin (update.php links). After a refusal it doesn't undo the second, and before 6.6
+    // not the first either.
+    if (is_wp_error($result)) {
+        if (wp_doing_cron()) {
+            $upgrader->maintenance_mode(false);
+        } elseif (!is_plugin_active($plugin_file)) {
+            activate_plugin($plugin_file, '', !empty($upgrader->skin->plugin_network_active), true);
+        }
     }
 
-    return $desired;
+    return $result;
 }, 10, 4);
 
 // Dashboard > Updates > "Check again" and finished updates skip the 6-hour cache.
